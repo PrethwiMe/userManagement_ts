@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>User Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <!-- SweetAlert2 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f; --surface: #13131a; --border: #1e1e2e;
+      --accent: #7c6aff; --accent2: #ff6a8e; --text: #e8e8f0;
+      --muted: #6b6b80; --success: #4ade80; --danger: #ff6a8e;
+    }
+    body { font-family: 'Syne', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 48px; }
+    .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; }
+    .page-title { font-size: 42px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .page-sub { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .user-count { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); background: rgba(124,106,255,0.1); border: 1px solid rgba(124,106,255,0.2); padding: 4px 12px; border-radius: 20px; margin-top: 8px; display: inline-block; }
+    .btn-add { display: flex; align-items: center; gap: 8px; padding: 12px 24px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-add:hover { background: #6b59ef; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,106,255,0.35); }
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: rgba(124,106,255,0.08); }
+    th { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 16px 24px; text-align: left; }
+    td { padding: 18px 24px; border-top: 1px solid var(--border); font-size: 14px; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    .num { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; }
+    .email-cell { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 13px; }
+    .badge-age { display: inline-block; padding: 3px 10px; background: rgba(124,106,255,0.15); color: var(--accent); border-radius: 20px; font-family: 'DM Mono', monospace; font-size: 12px; }
+    .btn-delete { background: rgba(255,106,142,0.15); color: var(--accent2); border: 1px solid rgba(255,106,142,0.3); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+    .btn-delete:hover { background: rgba(255,106,142,0.3); transform: translateY(-1px); }
+    .btn-delete:disabled { opacity: 0.5; cursor: not-allowed; }
+    .empty-state { padding: 80px 60px; text-align: center; color: var(--muted); font-size: 14px; }
+    .empty-state .icon { font-size: 40px; display: block; margin-bottom: 16px; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 24px 80px rgba(0,0,0,0.6); }
+    .modal-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 28px; font-family: 'DM Mono', monospace; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    input { width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,106,255,0.15); }
+    input::placeholder { color: var(--muted); }
+    input.invalid { border-color: var(--accent2); }
+    .error-msg { color: var(--accent2); font-size: 11px; margin-top: 6px; display: none; font-family: 'DM Mono', monospace; }
+    .error-msg.show { display: block; }
+    .modal-actions { display: flex; gap: 12px; margin-top: 28px; }
+    .btn-cancel { flex: 1; padding: 12px; background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+    .btn-submit { flex: 2; padding: 12px; background: var(--accent); border: none; border-radius: 8px; color: #fff; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .btn-submit:hover { background: #6b59ef; }
+  </style>
+</head>
+<body>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">User Manager</h1>
+      <p class="page-sub">// manage your users dynamically</p>
+      <span class="user-count" id="user-count"><%= users.length %> <%= users.length === 1 ? 'user' : 'users' %></span>
+    </div>
+    <button class="btn-add" onclick="openModal()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      Add User
+    </button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="user-table" style="<%= users.length > 0 ? '' : 'display:none' %>">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Age</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="user-tbody">
+        <% users.forEach(function(user, i) { %>
+          <tr data-email="<%= user.email %>">
+            <td><span class="num"><%= String(i + 1).padStart(3, '0') %></span></td>
+            <td><%= user.name %></td>
+            <td class="email-cell"><%= user.email %></td>
+            <td><span class="badge-age"><%= user.age %></span></td>
+            <td>
+              <button class="btn-delete" 
+                      onclick="deleteUser('<%= user.email.replace(/'/g, "\\'") %>', this)">
+                Delete
+              </button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <div class="empty-state" id="empty-state" style="<%= users.length > 0 ? 'display:none' : '' %>">
+      <span class="icon">👤</span>
+      No users yet. Click <strong>Add User</strong> to get started.
+    </div>
+  </div>
+
+  <!-- Add User Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2 class="modal-title">Add New User</h2>
+      <p class="modal-sub">// fill in the details below</p>
+
+      <div class="form-group">
+        <label for="inp-name">Name</label>
+        <input type="text" id="inp-name" placeholder="e.g. Jane Doe" />
+        <p class="error-msg" id="err-name">Name is required.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="inp-email">Email</label>
+        <input type="email" id="inp-email" placeholder="e.g. jane@example.com" />
+        <p class="error-msg" id="err-email">Enter a valid email address.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="inp-age">Age</label>
+        <input type="number" id="inp-age" placeholder="e.g. 25" min="1" max="120" />
+        <p class="error-msg" id="err-age">Age must be between 1 and 120.</p>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-submit" onclick="submitUser()">Add User</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let totalUsers = <%= users.length %>;
+
+    function openModal() {
+      clearForm();
+      document.getElementById('modal').classList.add('open');
+      setTimeout(() => document.getElementById('inp-name').focus(), 100);
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    document.getElementById('modal').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    async function submitUser() {
+      if (!validate()) return;
+
+      const user = {
+        name:  document.getElementById('inp-name').value.trim(),
+        email: document.getElementById('inp-email').value.trim(),
+        age:   parseInt(document.getElementById('inp-age').value)
+      };
+
+      try {
+        const res = await fetch('/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(user)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          if (res.status === 409) {
+            Swal.fire({
+              icon: 'error',
+              title: 'Email already exists',
+              text: data.message || 'This email is already taken.',
+              confirmButtonColor: '#ff6a8e'
+            });
+            document.getElementById('inp-email').focus();
+            return;
+          }
+          throw new Error(data.message || 'Failed to add user');
+        }
+
+        const created = data.data || data || user;
+
+        totalUsers++;
+        appendRow(created, totalUsers);
+        updateCount();
+        closeModal();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Added!',
+          text: 'User has been added successfully.',
+          timer: 1600,
+          showConfirmButton: false
+        });
+
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: err.message || 'Something went wrong. Please try again.'
+        });
+      }
+    }
+
+    async function deleteUser(email, buttonEl) {
+      if (!email || email.trim() === '') {
+        Swal.fire({
+          icon: 'error',
+          title: 'Cannot delete',
+          text: 'No email found for this user.',
+        });
+        return;
+      }
+
+      const result = await Swal.fire({
+        title: 'Are you sure?',
+        text: `Delete user with email: ${email}?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ff6a8e',
+        cancelButtonColor: '#6b6b80',
+        confirmButtonText: 'Yes, delete it!',
+        cancelButtonText: 'Cancel'
+      });
+
+      if (!result.isConfirmed) return;
+
+      buttonEl.disabled = true;
+      buttonEl.textContent = 'Deleting...';
+
+      try {
+        const res = await fetch('/deleteUser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          throw new Error(data.message || 'Failed to delete user');
+        }
+
+        const row = buttonEl.closest('tr');
+        row.remove();
+
+        totalUsers--;
+        updateCount();
+        renumberRows();
+
+        if (totalUsers === 0) {
+          document.getElementById('user-table').style.display = 'none';
+          document.getElementById('empty-state').style.display = '';
+        }
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Deleted!',
+          text: 'User has been deleted successfully.',
+          timer: 1600,
+          showConfirmButton: false
+        });
+
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: err.message || 'Could not delete user. Please try again.'
+        });
+      } finally {
+        if (buttonEl && buttonEl.parentNode) {
+          buttonEl.disabled = false;
+          buttonEl.textContent = 'Delete';
+        }
+      }
+    }
+
+    function appendRow(user, index) {
+      document.getElementById('user-table').style.display = '';
+      document.getElementById('empty-state').style.display = 'none';
+
+      const tr = document.createElement('tr');
+      tr.dataset.email = user.email;
+      tr.innerHTML = `
+        <td><span class="num">${String(index).padStart(3,'0')}</span></td>
+        <td>${escapeHtml(user.name)}</td>
+        <td class="email-cell">${escapeHtml(user.email)}</td>
+        <td><span class="badge-age">${user.age}</span></td>
+        <td>
+          <button class="btn-delete" 
+                  onclick="deleteUser('${escapeHtml(user.email).replace(/'/g, "\\'")}', this)">
+            Delete
+          </button>
+        </td>
+      `;
+      document.getElementById('user-tbody').appendChild(tr);
+    }
+
+    function renumberRows() {
+      const rows = document.querySelectorAll('#user-tbody tr');
+      rows.forEach((row, i) => {
+        row.querySelector('.num').textContent = String(i + 1).padStart(3, '0');
+      });
+    }
+
+    function updateCount() {
+      document.getElementById('user-count').textContent = 
+        `${totalUsers} ${totalUsers === 1 ? 'user' : 'users'}`;
+    }
+
+    function validate() {
+      const name  = document.getElementById('inp-name').value.trim();
+      const email = document.getElementById('inp-email').value.trim();
+      const age   = parseInt(document.getElementById('inp-age').value) || 0;
+
+      const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      const ageOk   = age >= 1 && age <= 120;
+
+      setErr('err-name',  'inp-name',  !name);
+      setErr('err-email', 'inp-email', !emailOk);
+      setErr('err-age',   'inp-age',   !ageOk);
+
+      return name && emailOk && ageOk;
+    }
+
+    function setErr(errId, inputId, show) {
+      const errEl = document.getElementById(errId);
+      const inpEl = document.getElementById(inputId);
+      if (show) {
+        errEl.classList.add('show');
+        inpEl.classList.add('invalid');
+      } else {
+        errEl.classList.remove('show');
+        inpEl.classList.remove('invalid');
+      }
+    }
+
+    function clearForm() {
+      ['inp-name','inp-email','inp-age'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('invalid');
+      });
+      ['err-name','err-email','err-age'].forEach(id => {
+        document.getElementById(id).classList.remove('show');
+      });
+    }
+
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
